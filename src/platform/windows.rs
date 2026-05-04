@@ -13,17 +13,17 @@ use crate::style::WallpaperStyle;
 
 /// Windows wallpaper manager wrapping the `IDesktopWallpaper` COM interface.
 ///
-/// **Important**: COM must be initialised on the calling thread (STA preferred) before
-/// constructing this object. See [`crate::init_com`] for a convenient one‑shot initializer.
+/// **Important**: COM is initialised automatically when this object is created
+/// and is cleaned up automatically when it is dropped.
 pub struct WindowsWallpaperManager {
     wallpaper: IDesktopWallpaper,
 }
 
 impl WallpaperManager for WindowsWallpaperManager {
     /// Create a new manager by instantiating the `IDesktopWallpaper` COM object.
-    ///
-    /// **Requires** that COM is already initialised on the current thread.
     fn new() -> Result<Self, WallpaperError> {
+        let _com = com::Com::new()?;
+
         let wallpaper: IDesktopWallpaper =
             unsafe { CoCreateInstance(&DesktopWallpaper, None, CLSCTX_ALL)? };
         Ok(Self { wallpaper })
@@ -40,6 +40,16 @@ impl WallpaperManager for WindowsWallpaperManager {
         style: WallpaperStyle,
         monitor: Option<&OsStr>,
     ) -> Result<(), WallpaperError> {
+        // If a specific monitor was requested, ensure it exists.
+        if let Some(mon) = monitor {
+            let monitors = self.list_monitors()?;
+            if !monitors.iter().any(|m| m.as_os_str() == mon) {
+                return Err(WallpaperError::InvalidMonitor(
+                    mon.to_string_lossy().into_owned(),
+                ));
+            }
+        }
+
         // Convert the file path to a PCWSTR (always required).
         let path_hstr = HSTRING::from(path);
         let path_pcwstr = PCWSTR(path_hstr.as_ptr());

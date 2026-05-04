@@ -70,3 +70,22 @@ impl Com {
         Ok(Self)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_com_init_succeeds() {
+        let result = Com::new();
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_com_init_idempotent() {
+        let result1 = Com::new();
+        let result2 = Com::new();
+        assert!(result1.is_ok());
+        assert!(result2.is_ok());
+    }
+}

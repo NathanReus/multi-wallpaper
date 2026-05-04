@@ -31,3 +31,38 @@ impl From<windows::core::Error> for WallpaperError {
         WallpaperError::Os(err.to_string())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_error_display() {
+        let err = WallpaperError::Unsupported;
+        assert_eq!(format!("{}", err), "Feature not supported on this platform");
+
+        let err = WallpaperError::InvalidMonitor("test".to_string());
+        assert_eq!(format!("{}", err), "Invalid monitor ID: test");
+    }
+
+    #[test]
+    fn test_io_error_conversion_integration() {
+        use std::io::{Error, ErrorKind};
+        let io_err = Error::new(ErrorKind::NotFound, "file not found");
+        let wallpaper_err: WallpaperError = io_err.into();
+        assert!(matches!(wallpaper_err, WallpaperError::Io(_)));
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod windows_tests {
+    use super::*;
+
+    #[test]
+    fn test_windows_core_error_conversion() {
+        let hr = windows::core::HRESULT::from_win32(0x80070002); // ERROR_FILE_NOT_FOUND
+        let err = windows::core::Error::from(hr);
+        let wallpaper_err: WallpaperError = err.into();
+        assert!(matches!(wallpaper_err, WallpaperError::Os(_)));
+    }
+}

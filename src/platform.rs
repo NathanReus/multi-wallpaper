@@ -13,8 +13,6 @@ pub use self::macos::MacWallpaperManager as WallpaperManagerImpl;
 
 #[cfg(target_os = "windows")]
 pub use self::windows::WindowsWallpaperManager as WallpaperManagerImpl;
-#[cfg(target_os = "windows")]
-pub use self::windows::com::Com as WindowsCom;
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};

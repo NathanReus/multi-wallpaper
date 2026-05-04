@@ -53,3 +53,59 @@ impl WallpaperStyle {
         })
     }
 }
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+    use windows::Win32::UI::Shell::{
+        DWPOS_CENTER, DWPOS_FILL, DWPOS_FIT, DWPOS_SPAN, DWPOS_STRETCH, DWPOS_TILE,
+    };
+
+    #[test]
+    fn test_to_windows_conversion() {
+        assert_eq!(WallpaperStyle::Center.to_windows(), DWPOS_CENTER);
+        assert_eq!(WallpaperStyle::Tile.to_windows(), DWPOS_TILE);
+        assert_eq!(WallpaperStyle::Stretch.to_windows(), DWPOS_STRETCH);
+        assert_eq!(WallpaperStyle::Fit.to_windows(), DWPOS_FIT);
+        assert_eq!(WallpaperStyle::Fill.to_windows(), DWPOS_FILL);
+        assert_eq!(WallpaperStyle::Span.to_windows(), DWPOS_SPAN);
+    }
+
+    #[test]
+    fn test_from_windows_known_positions() {
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_CENTER),
+            Some(WallpaperStyle::Center)
+        );
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_TILE),
+            Some(WallpaperStyle::Tile)
+        );
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_STRETCH),
+            Some(WallpaperStyle::Stretch)
+        );
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_FIT),
+            Some(WallpaperStyle::Fit)
+        );
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_FILL),
+            Some(WallpaperStyle::Fill)
+        );
+        assert_eq!(
+            WallpaperStyle::from_windows(DWPOS_SPAN),
+            Some(WallpaperStyle::Span)
+        );
+    }
+
+    #[test]
+    fn test_from_windows_unknown_position() {
+        // Simulate an unknown value. The actual numeric value isn't important,
+        // but it should be one that is not mapped.
+        let unknown_pos = unsafe {
+            std::mem::transmute::<i32, windows::Win32::UI::Shell::DESKTOP_WALLPAPER_POSITION>(99)
+        };
+        assert_eq!(WallpaperStyle::from_windows(unknown_pos), None);
+    }
+}

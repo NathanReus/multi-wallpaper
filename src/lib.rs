@@ -8,16 +8,15 @@
 //! # Quick Start (Windows)
 //!
 //! ```rust,no_run
-//! use wallpaper::{Wallpaper, init, WallpaperStyle};
+//! use multi_wallpaper::{Wallpaper, WallpaperStyle};
 //!
-//! init()?;
 //! let wp = Wallpaper::new()?;
 //! wp.set(
 //!     std::path::Path::new("C:\\Users\\me\\Pictures\\cat.png"),
 //!     WallpaperStyle::Fill,
 //!     None, // all monitors
 //! )?;
-//! # Ok::<(), wallpaper::WallpaperError>(())
+//! # Ok::<(), multi_wallpaper::WallpaperError>(())
 //! ```
 
 pub mod error;
@@ -42,7 +41,7 @@ impl Wallpaper {
     /// Create a new `Wallpaper` instance.
     ///
     /// On Windows this requires COM to be initialised on the calling thread.
-    /// Use [`init()`] to perform a one‑shot STA initialisation.
+    /// The Windows implementation performs a one‑shot STA initialisation.
     pub fn new() -> Result<Self, WallpaperError> {
         Ok(Self {
             inner: platform::WallpaperManagerImpl::new()?,
@@ -85,21 +84,4 @@ impl Wallpaper {
     pub fn list_monitors(&self) -> Result<Vec<OsString>, WallpaperError> {
         self.inner.list_monitors()
     }
-}
-
-/// Performs any initialisation actions required.
-///
-/// For Windows, it initialises COM for the calling thread.
-/// For other platforms, this is a no-op.
-#[cfg(target_os = "windows")]
-pub fn init() -> Result<(), WallpaperError> {
-    use crate::platform::WindowsCom as Com;
-    let _com = Com::new()?;
-
-    Ok(())
-}
-
-#[cfg(not(target_os = "windows"))]
-pub fn init() -> Result<(), WallpaperError> {
-    Ok(())
 }

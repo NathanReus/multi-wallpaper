@@ -37,3 +37,51 @@ impl WallpaperManager for MacWallpaperManager {
         Err(WallpaperError::Unsupported)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::WallpaperStyle;
+    use std::path::Path;
+
+    #[test]
+    fn test_mac_stub_new() {
+        let result = MacWallpaperManager::new();
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+
+    #[test]
+    fn test_mac_stub_set() {
+        let manager = MacWallpaperManager;
+        let result = manager.set(Path::new("test.jpg"), WallpaperStyle::Fill, None);
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+
+    #[test]
+    fn test_mac_stub_get() {
+        let manager = MacWallpaperManager;
+        let result = manager.get(None);
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+
+    #[test]
+    fn test_mac_stub_set_style() {
+        let manager = MacWallpaperManager;
+        let result = manager.set_style(WallpaperStyle::Fill);
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+
+    #[test]
+    fn test_mac_stub_get_style() {
+        let manager = MacWallpaperManager;
+        let result = manager.get_style();
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+
+    #[test]
+    fn test_mac_stub_list_monitors() {
+        let manager = MacWallpaperManager;
+        let result = manager.list_monitors();
+        assert!(matches!(result, Err(WallpaperError::Unsupported)));
+    }
+}
