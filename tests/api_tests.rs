@@ -8,10 +8,11 @@ use std::path::PathBuf;
 
 /// Create a minimal 1x1 red BMP file in a temporary directory.
 /// Returns the path to the file. The file is only created once per directory.
-fn create_test_image() -> PathBuf {
+fn create_test_image(blue: u8, green: u8, red: u8) -> PathBuf {
     let dir = std::env::temp_dir().join("multi_wallpaper_tests");
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("test_image.bmp");
+    let path = dir.join(format!("test_image_{}_{}_{}.bmp", blue, green, red));
+    println!("Creating test image: {:?}", path);
     if !path.exists() {
         // A valid 1x1 24-bit BMP (58 bytes)
         let bmp_data: [u8; 58] = [
@@ -25,16 +26,16 @@ fn create_test_image() -> PathBuf {
             0x28, 0x00, 0x00, 0x00, // header size (40)
             0x01, 0x00, 0x00, 0x00, // width (1)
             0x01, 0x00, 0x00, 0x00, // height (1)
-            0x01, 0x00, // color planes (1)
+            0x01, 0x00, // colour planes (1)
             0x18, 0x00, // bits per pixel (24)
             0x00, 0x00, 0x00, 0x00, // compression (none)
             0x04, 0x00, 0x00, 0x00, // image size (4)
             0x00, 0x00, 0x00, 0x00, // x pixels per meter
             0x00, 0x00, 0x00, 0x00, // y pixels per meter
-            0x00, 0x00, 0x00, 0x00, // colors in palette
-            0x00, 0x00, 0x00, 0x00, // important colors
+            0x00, 0x00, 0x00, 0x00, // colour in palette
+            0x00, 0x00, 0x00, 0x00, // important colours
             // Pixel data (blue, green, red) + 1 byte padding
-            0xFF, 0x00, 0x00, // blue pixel (B=255, G=0, R=0)
+            blue, green, red,  // pixel colour
             0x00, // row padding
         ];
         std::fs::write(&path, &bmp_data).unwrap();
@@ -73,10 +74,10 @@ fn test_list_monitors_returns_ids() {
 #[test]
 #[serial]
 fn test_set_and_get_wallpaper_all_monitors() {
-    let image = create_test_image();
+    let image = create_test_image(255, 0, 0);
     let wp = Wallpaper::new().expect("Wallpaper::new() should succeed");
 
-    wp.set(&image, WallpaperStyle::Tile, None).unwrap();
+    wp.set(&image, WallpaperStyle::Fill, None).unwrap();
     let got = wp.get(None).unwrap();
     assert_eq!(got, Some(image));
 }
@@ -84,7 +85,7 @@ fn test_set_and_get_wallpaper_all_monitors() {
 #[test]
 #[serial]
 fn test_set_wallpaper_for_specific_monitor() {
-    let image = create_test_image();
+    let image = create_test_image(0, 255, 0);
     let wp = Wallpaper::new().expect("Wallpaper::new() should succeed");
     let monitors = wp.list_monitors().unwrap();
     if monitors.is_empty() {
@@ -92,7 +93,7 @@ fn test_set_wallpaper_for_specific_monitor() {
     }
     let monitor_id = &monitors[0];
 
-    wp.set(&image, WallpaperStyle::Tile, Some(monitor_id))
+    wp.set(&image, WallpaperStyle::Stretch, Some(monitor_id))
         .unwrap();
     let got = wp.get(Some(monitor_id)).unwrap();
     assert_eq!(got, Some(image));
@@ -105,16 +106,16 @@ fn test_set_wallpaper_for_specific_monitor() {
 #[test]
 #[serial]
 fn test_set_and_get_style() {
-    let image = create_test_image();
+    let image = create_test_image(0, 0, 255);
     let wp = Wallpaper::new().expect("Wallpaper::new() should succeed");
 
     // Set image with Span style
-    wp.set(&image, WallpaperStyle::Span, None).unwrap();
-    assert_eq!(wp.get_style().unwrap(), WallpaperStyle::Span);
+    wp.set(&image, WallpaperStyle::Fill, None).unwrap();
+    assert_eq!(wp.get_style().unwrap(), WallpaperStyle::Fill);
 
     // Change style without touching the image
-    wp.set_style(WallpaperStyle::Tile).unwrap();
-    assert_eq!(wp.get_style().unwrap(), WallpaperStyle::Tile);
+    wp.set_style(WallpaperStyle::Fit).unwrap();
+    assert_eq!(wp.get_style().unwrap(), WallpaperStyle::Fit);
 }
 
 // --------------------------------------------------------------------
@@ -140,7 +141,7 @@ fn test_set_nonexistent_file_returns_io_error() {
 #[test]
 #[serial]
 fn test_invalid_monitor_id_returns_invalid_monitor_error() {
-    let image = create_test_image();
+    let image = create_test_image(255, 255, 0);
     let wp = Wallpaper::new().expect("Wallpaper::new() should succeed");
     let result = wp.set(
         &image,
